@@ -1,0 +1,12 @@
+[
+  {"seed":1,"transcript":{"calls":[{"mode":"synthetic"},{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":20}},
+  {"seed":2,"transcript":{"calls":[{"mode":"synthetic"},{"mode":"synthetic"},{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":3,"terminal_context_bytes":20}},
+  {"seed":3,"transcript":{"calls":[{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":20}},
+  {"seed":4,"transcript":{"calls":[{"mode":"synthetic"},{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":20}},
+  {"seed":5,"transcript":{"calls":[{"mode":"synthetic"},{"mode":"synthetic"},{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":3,"terminal_context_bytes":20}},
+  {"seed":9,"transcript":{"calls":[{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":20}},
+  {"seed":16,"transcript":{"calls":[{"mode":"synthetic"},{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":20}},
+  {"seed":32,"transcript":{"calls":[{"mode":"synthetic"},{"mode":"synthetic"},{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":3,"terminal_context_bytes":20}},
+  {"seed":255,"transcript":{"calls":[{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":20}},
+  {"seed":65535,"transcript":{"calls":[{"mode":"synthetic"}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":20}}
+]

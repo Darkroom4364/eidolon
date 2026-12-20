@@ -155,6 +155,7 @@ are in [docs/lab-runbook.md](docs/lab-runbook.md).
 ```text
 crates/
   eidolon-core/   shared event, bait, policy, and scoring types
+  eidolon-degradation/  offline demo-task correctness and cost benchmark
   eidolon-bait/   bait generation and verification primitives
   eidolon-trace/  event correlation and trace reconstruction
   eidolon-semantic-canary/  bounded offline synthetic benchmark scorer
@@ -210,6 +211,15 @@ artifact with:
 ```sh
 cargo run -p eidolon-semantic-canary --bin eidolon-semantic-canary-qualify --locked
 ```
+
+Run the separate offline [demo-task benchmark](docs/lab-metrics.md#offline-demo-task-qualification)
+to check recorded client outcomes and costs against seeded ground truth:
+
+```sh
+cargo run -p eidolon-degradation --bin degradation-qualify --locked
+```
+
+This measures baseline client errors, not the effect of enabling Eidolon.
 
 The repository already includes:
 

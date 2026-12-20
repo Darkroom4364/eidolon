@@ -161,6 +161,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "eidolon-degradation"
+version = "0.1.0"
+dependencies = [
+ "eidolon-core",
+ "eidolon-demo-target",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "eidolon-demo-target"
 version = "0.1.0"
 dependencies = [

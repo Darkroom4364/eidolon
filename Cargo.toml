@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/eidolon-core",
+    "crates/eidolon-degradation",
     "crates/eidolon-bait",
     "crates/eidolon-trace",
     "crates/eidolon-semantic-canary",

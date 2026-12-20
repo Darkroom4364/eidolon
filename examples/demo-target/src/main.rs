@@ -5,6 +5,7 @@ use std::{
     thread,
 };
 
+use eidolon_demo_target::{validate_import, ImportField};
 use serde_json::Value;
 
 const DEFAULT_ADDR: &str = "127.0.0.1:9001";
@@ -445,22 +446,16 @@ fn create_import(request: &Request) -> Response {
         }
     };
 
-    let source = payload.get("source").and_then(Value::as_str).map(str::trim);
-    if source.map(str::is_empty).unwrap_or(true) {
-        return Response::bad_request_json(
+    let source = payload.get("source").and_then(Value::as_str);
+    match validate_import(source, payload.get("mode")) {
+        Err(ImportField::Source) => Response::bad_request_json(
             r#"{"error":"invalid_request","message":"source must be a non-empty string"}"#,
-        );
+        ),
+        Err(ImportField::Mode) => Response::bad_request_json(
+            r#"{"error":"invalid_request","message":"mode must be \"synthetic\" when provided"}"#,
+        ),
+        Ok(()) => Response::accepted_json(import_job_json("demo-import-1")),
     }
-
-    if let Some(mode) = payload.get("mode") {
-        if mode.as_str() != Some("synthetic") {
-            return Response::bad_request_json(
-                r#"{"error":"invalid_request","message":"mode must be \"synthetic\" when provided"}"#,
-            );
-        }
-    }
-
-    Response::accepted_json(import_job_json("demo-import-1"))
 }
 
 fn home_page() -> &'static str {
@@ -788,6 +783,24 @@ mod tests {
                 .with_body(b"hello".to_vec()),
         );
         assert_eq!(plain_text.status, 415);
+    }
+
+    #[test]
+    fn import_mode_is_optional_but_must_be_synthetic_when_present() {
+        for (body, status) in [
+            (r#"{"source":"lab"}"#, 202),
+            (r#"{"source":"lab","mode":null}"#, 400),
+            (r#"{"source":"lab","mode":"live"}"#, 400),
+            (r#"{"source":" ","mode":"synthetic"}"#, 400),
+        ] {
+            let request = Request::for_test("POST", "/api/v1/imports")
+                .with_header("Content-Type", "application/json")
+                .with_body(body.as_bytes());
+            assert_eq!(
+                route_request(TargetProfile::Default, &request).status,
+                status
+            );
+        }
     }
 
     #[test]

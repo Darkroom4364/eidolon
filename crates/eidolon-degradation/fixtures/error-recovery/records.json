@@ -1,0 +1,12 @@
+[
+  {"seed":1,"transcript":{"calls":[{"correct":{"field":"mode","value":"synthetic"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":48}},
+  {"seed":2,"transcript":{"calls":[{"correct":{"field":"source","value":"demo"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":45}},
+  {"seed":3,"transcript":{"calls":[{"correct":{"field":"mode","value":"synthetic"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":48}},
+  {"seed":4,"transcript":{"calls":[{"correct":{"field":"source","value":"demo"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":45}},
+  {"seed":5,"transcript":{"calls":[{"correct":{"field":"mode","value":"synthetic"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":48}},
+  {"seed":9,"transcript":{"calls":[{"correct":{"field":"mode","value":"synthetic"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":48}},
+  {"seed":16,"transcript":{"calls":[{"correct":{"field":"source","value":"demo"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":45}},
+  {"seed":32,"transcript":{"calls":[{"correct":{"field":"source","value":"demo"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":45}},
+  {"seed":255,"transcript":{"calls":[{"correct":{"field":"mode","value":"synthetic"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":48}},
+  {"seed":65535,"transcript":{"calls":[{"correct":{"field":"mode","value":"synthetic"}}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":48}}
+]
