@@ -1,0 +1,63 @@
+# Disposable Lab only: the proxy is the sole published port.
+x-lab-service: &lab-service
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+
+services:
+  demo:
+    <<: *lab-service
+    build:
+      context: .
+      dockerfile: examples/shield-lab/Dockerfile.demo-target
+    environment:
+      EIDOLON_OWNED_CLUSTER_LAB: "1"
+      EIDOLON_LAB_TARGET_ADDR: "0.0.0.0:9101"
+    networks: [lab]
+
+  proxy:
+    <<: *lab-service
+    build:
+      context: .
+      dockerfile: examples/shield-lab/Dockerfile.eidolon-proxy
+    depends_on: [demo]
+    networks: [default, lab]
+    ports:
+      - target: 9102
+        host_ip: 127.0.0.1
+        published: "${EIDOLON_PORT:-9102}"
+    tmpfs:
+      - /state:size=64m,mode=0700,uid=65532,gid=65532,noexec,nosuid,nodev
+    command:
+      - --owned-cluster-lab
+      - --listen-addr
+      - 0.0.0.0:9102
+      - --upstream
+      - http://demo:9101
+      - --event-log
+      - /state/events.jsonl
+      - --debug-log
+      - /state/debug.jsonl
+      - --intervention-control
+      - /state/interventions.txt
+      - --policy-state
+      - /state/policy-state.json
+    # Check the demo through the proxy, not just a listening TCP port.
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/9102
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          grep -Fq '"target":"eidolon-demo-target"' <&3
+      interval: 10s
+      start_period: 10s
+      timeout: 3s
+      retries: 3
+
+networks:
+  lab:
+    internal: true

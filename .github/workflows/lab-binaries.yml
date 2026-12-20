@@ -1,0 +1,55 @@
+name: Lab binaries
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Lab bundle (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux-x86_64
+          - os: macos-15
+            platform: macos-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: 1.95.0
+      - name: Package native binaries
+        run: python3 scripts/package-lab.py
+      - name: Verify the extracted archive without Cargo
+        working-directory: target/lab-dist
+        env:
+          BUNDLE: eidolon-lab-${{ matrix.platform }}
+        run: |
+          shasum -a 256 -c "$BUNDLE.tar.gz.sha256"
+          tar -xzf "$BUNDLE.tar.gz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/$BUNDLE"
+          env PATH=/usr/bin:/bin python3 lab.py --prebuilt --check
+          bin/degradation-qualify
+          bin/eidolon-semantic-canary-qualify
+          bin/eidolon-controlled-reality --help > /dev/null
+          bin/eidolon-edge-export --help > /dev/null
+      - name: Upload development build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eidolon-lab-${{ matrix.platform }}
+          path: |
+            target/lab-dist/eidolon-lab-${{ matrix.platform }}.tar.gz
+            target/lab-dist/eidolon-lab-${{ matrix.platform }}.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 30
