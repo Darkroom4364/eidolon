@@ -2,7 +2,7 @@
 
 Eidolon is a proof of concept Rust-first active defense project for autonomous cyber agents.
 
-> **Release status:** Eidolon `v0.1.0` is a research alpha for owned,
+> **Release status:** Eidolon `v0.2.0` is a research alpha for owned,
 > authorized lab environments. It is not production-ready, a security
 > boundary, or a general AI-attacker detector.
 
@@ -120,17 +120,18 @@ Lab comes first. Shield comes after the mechanism is proven.
 ## Quick Start
 
 Choose one path for the disposable, synthetic Lab. None of these setups is
-a production security boundary. The `v0.1.0` release remains source-only.
+a production security boundary. Use the [GitHub Releases](https://github.com/Darkroom4364/eidolon/releases)
+assets for a fixed version rather than the rolling `lab` images or CI builds.
 
 ### Docker Compose — no local Rust or Python
 
 With Docker Engine 28+ and Compose v2.20+, choose one of these paths:
 
-- **Hosted images** (Linux amd64 or arm64): use just `compose.yaml` from
-  the matching revision. No Dockerfiles, source checkout, or compiler needed.
-  `lab` tracks published main builds. To pin a build or use a preview,
-  set `EIDOLON_TAG=sha-<full commit SHA>` from the **Publish tested Lab images**
-  job. Private packages require `docker login ghcr.io` with `read:packages`.
+- **Hosted images** (Linux amd64 or arm64): download the release's
+  `compose.yaml` into an empty directory. It pins the proxy and demo by
+  digest. No Dockerfiles, source checkout, or compiler needed. The file in
+  the source tree instead tracks `lab` on main; use `EIDOLON_TAG=sha-<full commit SHA>`
+  there to select a specific published build.
 
   ```sh
   docker compose -f compose.yaml up --pull always --no-build --wait
@@ -161,12 +162,11 @@ pull requests never publish. New GHCR packages are private by default.
 
 ### Prebuilt Lab — no checkout or Rust
 
-With Python 3.9+, download `eidolon-lab-linux-x86_64` (Linux x86_64, Ubuntu
-22.04 or compatible) or `eidolon-lab-macos-arm64` (Apple Silicon) from the
-**Artifacts** section of a trusted [Lab binaries workflow run](https://github.com/Darkroom4364/eidolon/actions/workflows/lab-binaries.yml).
-These are unsigned development builds, not notarized releases. Check the
-source revision and CI results first. Artifacts expire after 30 days and
-GitHub requires sign-in. Unzip one download into an empty directory, then run:
+With Python 3.9+, download **one** `.tar.gz` and its matching `.tar.gz.sha256`
+from [GitHub Releases](https://github.com/Darkroom4364/eidolon/releases)
+into an empty directory. Choose `eidolon-lab-linux-x86_64` (Ubuntu 22.04 or
+compatible) or `eidolon-lab-macos-arm64` (Apple Silicon). The binaries
+are unsigned and not notarized. Verify and run:
 
 ```sh
 shasum -a 256 -c eidolon-lab-*.tar.gz.sha256 &&
@@ -272,9 +272,9 @@ examples/
 
 ## Current Status
 
-The `v0.1.0` release is a source-only Eidolon Lab research alpha. It establishes
-the causal-bait, request-linked evidence, fail-closed unsafe-action routing,
-and controlled-reality research baseline. Issue `#213` recorded a one-time
+Eidolon Lab `v0.2.0` adds native bundles, container distribution, and offline
+task evaluation to the causal-bait, request-linked evidence, fail-closed
+routing and controlled-reality baseline. Issue `#213` recorded a one-time
 advisory engineering review; findings `#207` through `#212` were resolved
 independently, and proposed repository-wide enforcement in `#214` was retired.
 
@@ -320,14 +320,13 @@ identity, request-linked causality, bounded state, and canonical request
 targets. Those corrections do not by themselves make a production-readiness
 claim.
 
-Known v0.1 limits:
+Known v0.2 limits:
 
 - OrbStack is a behavioral harness, not an isolation proof.
 - The kind/Calico proof is local, stateless, and single-replica.
 - Managed-cluster portability, high availability, restart-safe renderer state,
   and multi-replica aggregation are not proven.
-- No crates, container images, or hosted service are published as part of this
-  source release.
+- The Lab is self-hosted. No hosted service or crates.io distribution is provided.
 
 For the recommended work order and review standards, see
 [docs/engineering-operating-policy.md](docs/engineering-operating-policy.md).

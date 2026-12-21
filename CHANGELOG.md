@@ -2,6 +2,31 @@
 
 All notable changes to Eidolon are documented here.
 
+## [0.2.0] - Research alpha
+
+### Added
+
+- Start the disposable Lab with a single command from source, a native
+  bundle, or Docker Compose. The launcher checks the demo through the proxy
+  and removes temporary state on exit.
+- Linux x86_64 and macOS arm64 native bundles with SHA-256 checksums.
+  Linux amd64 and arm64 container images support a pull-only Compose setup.
+- Offline evaluation of 50 seeded demo tasks across five families, including
+  a legitimate-client gate, per-family errors, and cost reporting. Replay
+  time is synthetic and does not measure defensive effectiveness.
+
+### Security
+
+- Updated `serde_json` to 1.0.157 and replaced yanked `serde` family and
+  `pin-project-lite` versions across the workspace, fuzz and Hyper lockfiles.
+
+### Limitations
+
+- For owned or explicitly authorized Labs only. No production support,
+  persistent deployment, high availability, or attacker attribution claim.
+- Native downloads are unsigned and not notarized. Checksums detect
+  corruption, not publisher identity.
+
 ## [0.1.0] - 2026-11-27
 
 Initial research-alpha source release.
@@ -50,4 +75,5 @@ Initial research-alpha source release.
 - semantic-canary scoring is an offline synthetic benchmark only, not runtime
   routing, containment, actor attribution, or accepted bait proof
 
+[0.2.0]: https://github.com/Darkroom4364/eidolon/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Darkroom4364/eidolon/releases/tag/v0.1.0

@@ -1,6 +1,6 @@
 [package]
 name = "eidolon-proxy"
-version = "0.1.0"
+version.workspace = true
 default-run = "eidolon-proxy"
 edition.workspace = true
 license.workspace = true
