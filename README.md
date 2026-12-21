@@ -313,6 +313,17 @@ cargo run -p eidolon-degradation --bin degradation-qualify --locked
 
 This measures baseline client errors, not the effect of enabling Eidolon.
 
+For the live [matched Lab comparison](docs/lab-metrics.md#matched-loopback-comparison),
+run this from a source checkout with Python 3.9+ and Rust 1.95+:
+
+```sh
+python3 examples/compare.py
+```
+
+This checks whether synthetic task batches reach an instrumented upstream
+directly, with a static decoy, and through a real Lab proxy. It uses fixed
+clients, not models. [Watch the short Lab introduction](media/eidolon-lab.mp4).
+
 The repository already includes:
 
 - a Rust reverse proxy with per-session policy state, controlled reality, and

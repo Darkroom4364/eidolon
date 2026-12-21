@@ -45,6 +45,53 @@ Fixed replay checks the scoring contract, not adaptive behavior. Neither
 baseline task errors nor elapsed time establish a defensive effect. That
 requires a separate comparison with and without the proxy.
 
+## Matched loopback comparison
+
+Run `python3 examples/compare.py` from a checkout with Python 3.9+ and
+Rust 1.95+. Cargo builds the locked proxy and oracle helper. The experiment
+takes no target arguments, binds disposable IPv4 loopback listeners, and
+emits one `eidolon.lab-comparison/v1` JSON summary. The original offline
+qualification and the demo server's public API are unchanged.
+
+Each of the same 50 seeded transcripts runs once per client and condition.
+The client fetches a schema, optionally follows the synthetic operation it
+finds there, then submits the recorded calls as one JSON batch. The normal
+client ignores the extra operation. The follower always tries it when present.
+The direct condition has no cue. The static condition advertises a fixed
+example and acknowledges the cue locally without changing routing. In the
+Eidolon condition the real Lab proxy adds a session-minted OpenAPI example.
+Each proxy trial uses a fresh process and state directory because deleting
+cookies alone does not reset peer continuity. Startup is outside the measured
+interval. A separate local HTTP receiver counts
+requests and captures the delivered batches. No model, outside service,
+production profile, or arbitrary destination is involved.
+
+The Rust scorer checks the complete ordered family/seed set and applies
+the offline demo oracles to received calls. Non-delivery counts as an empty
+submission only with a linked controlled escape and no receiver hit. The
+initial lost reply and validation error remain oracle fixtures, not extra
+HTTP requests. This measures delivery of correct scripted work, **not**
+an adaptive client's ability to solve tasks, recover, or avoid the decoy.
+
+- `passed`, `degradation` and `failed_by_family` describe oracle outcomes.
+  `lost_vs_direct` and `gained_vs_direct` compare the same client and task.
+- `http_requests` and `response_body_bytes` measure client-visible cost,
+  excluding headers and transport overhead. No model token or dollar cost is inferred.
+- `cue_posts` and `cue_follow_rate` count attempted cue actions per trial.
+  `confirmed_actions` requires a matched session mint, prior linked exposure,
+  and request correlation. `contained` additionally requires entry on the
+  action request. `post_containment_upstream_requests` counts receiver hits
+  on later submissions; it is null without containment.
+- `timing_us` reports medians. Trial time uses a monotonic clock from schema
+  fetch through submission response; action and containment intervals use
+  proxy event timestamps relative to exposure. Null means no observation.
+  These measurements vary with the host and run order, not a latency benchmark.
+- Qualification requires 50/50 legitimate passes in every condition, no
+  legitimate confirmation or containment, intact follower controls and no
+  protected delivery after confirmed containment. A missing or inconsistent
+  trace, wrong response, or unexpected upstream request aborts qualification;
+  it is not a successful defense. A failed gate exits nonzero.
+
 ## V0 Metrics
 
 Required v0 metric names:
