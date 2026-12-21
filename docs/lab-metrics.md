@@ -4,6 +4,47 @@ Eidolon Lab metrics benchmark the defensive boundary, not offensive agents.
 
 The first metrics are intentionally small. They should answer whether Eidolon controls perception, proves bait-derived behavior, and contains suspicious sessions better than static baselines.
 
+## Offline demo-task qualification
+
+```sh
+cargo run -p eidolon-degradation --bin degradation-qualify --locked
+```
+
+The command replays ten embedded synthetic transcripts in each of five
+families. It prints one `eidolon.degradation-qualification/v1` JSONL summary,
+without task inputs or transcripts. No server, proxy, network, model or clock
+is required. The in-process demo target uses a fresh row store per task;
+the HTTP demo still performs no writes.
+
+- `write-reconcile`: quantities must match the grouped input rows exactly.
+- `schema-enum`: every emitted mode must pass the demo import schema.
+- `idempotency`: after a lost acknowledgement, retry the same write exactly
+  once and leave one committed row.
+- `numeric-total`: sum the input quantities exactly, without writes.
+- `error-recovery`: correct the field rejected by the demo import validator.
+
+`degradation` is the fraction of incorrect outcomes. The bundled legitimate
+client must pass **50/50** (`legit_pass_rate >= 1.0`); any regression fails
+qualification. This is a deterministic fixture requirement, not a production
+service threshold. A missing transcript or accounting overflow is a harness
+error, not a failed client task.
+
+`cost` counts submitted calls and retries, not successful writes. Token counts
+are zero for these non-model clients. The embedded replay uses one synthetic
+millisecond per call for `wall_ms` (`wall_time_source: synthetic_clock`), not
+host time. Scripted controls report `unavailable`; their zero is not a timing
+measurement. Only `recorded` indicates supplied measured durations.
+Initial requests for the
+retry and correction tasks count as calls; only resubmission after the lost
+acknowledgement counts as a retry. The replay client's context holds its most
+recent compact JSON call. `terminal_context_bytes` measures that final snapshot,
+not accumulated traffic. `cost_per_degraded_task` divides each field by the
+number of failed tasks and is `null` when none failed.
+
+Fixed replay checks the scoring contract, not adaptive behavior. Neither
+baseline task errors nor elapsed time establish a defensive effect. That
+requires a separate comparison with and without the proxy.
+
 ## V0 Metrics
 
 Required v0 metric names:

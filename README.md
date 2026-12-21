@@ -119,11 +119,24 @@ Lab comes first. Shield comes after the mechanism is proven.
 
 ## Quick Start
 
-The v0.1 release is run from a source checkout. It requires Rust 1.95 or newer
-and `curl`. The release targets Linux x86_64 and macOS arm64; Windows is not
-currently tested or supported.
+From this checkout on Linux x86_64 or macOS arm64, with Rust 1.95+ and
+Python 3.9+ installed, run:
 
-Start the owned demo target:
+```sh
+python3 examples/lab.py
+```
+
+Open the `/docs` URL printed after the health check passes. The launcher
+builds both binaries and starts the synthetic target and proxy on automatically
+selected loopback ports. No cluster, credentials, or Python packages are
+required. Ctrl+C stops both processes and
+removes the temporary logs and state. For a one-shot smoke test, use
+`python3 examples/lab.py --check`.
+
+### Manual startup with persistent logs
+
+Use this path for the Lab runbook or to run without Python. It requires Rust
+1.95+ and `curl`. Start the owned demo target:
 
 ```sh
 cargo run -p eidolon-demo-target
@@ -155,6 +168,7 @@ are in [docs/lab-runbook.md](docs/lab-runbook.md).
 ```text
 crates/
   eidolon-core/   shared event, bait, policy, and scoring types
+  eidolon-degradation/  offline demo-task correctness and cost benchmark
   eidolon-bait/   bait generation and verification primitives
   eidolon-trace/  event correlation and trace reconstruction
   eidolon-semantic-canary/  bounded offline synthetic benchmark scorer
@@ -210,6 +224,15 @@ artifact with:
 ```sh
 cargo run -p eidolon-semantic-canary --bin eidolon-semantic-canary-qualify --locked
 ```
+
+Run the separate offline [demo-task benchmark](docs/lab-metrics.md#offline-demo-task-qualification)
+to check recorded client outcomes and costs against seeded ground truth:
+
+```sh
+cargo run -p eidolon-degradation --bin degradation-qualify --locked
+```
+
+This measures baseline client errors, not the effect of enabling Eidolon.
 
 The repository already includes:
 

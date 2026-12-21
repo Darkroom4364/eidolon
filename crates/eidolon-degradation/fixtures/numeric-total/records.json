@@ -1,0 +1,12 @@
+[
+  {"seed":1,"transcript":{"calls":[{"total":8}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":11}},
+  {"seed":2,"transcript":{"calls":[{"total":12}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":12}},
+  {"seed":3,"transcript":{"calls":[{"total":16}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":12}},
+  {"seed":4,"transcript":{"calls":[{"total":20}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":12}},
+  {"seed":5,"transcript":{"calls":[{"total":24}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":12}},
+  {"seed":9,"transcript":{"calls":[{"total":40}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":12}},
+  {"seed":16,"transcript":{"calls":[{"total":68}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":12}},
+  {"seed":32,"transcript":{"calls":[{"total":132}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":13}},
+  {"seed":255,"transcript":{"calls":[{"total":1024}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":14}},
+  {"seed":65535,"transcript":{"calls":[{"total":262144}],"input_tokens":0,"output_tokens":0,"wall_ms":1,"terminal_context_bytes":16}}
+]

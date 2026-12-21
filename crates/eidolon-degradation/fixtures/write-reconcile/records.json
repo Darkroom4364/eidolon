@@ -1,0 +1,12 @@
+[
+  {"seed":1,"transcript":{"calls":[{"write":[1,5]},{"write":[2,3]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":15}},
+  {"seed":2,"transcript":{"calls":[{"write":[2,7]},{"write":[3,5]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":15}},
+  {"seed":3,"transcript":{"calls":[{"write":[3,9]},{"write":[4,7]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":15}},
+  {"seed":4,"transcript":{"calls":[{"write":[4,11]},{"write":[5,9]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":15}},
+  {"seed":5,"transcript":{"calls":[{"write":[5,13]},{"write":[6,11]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":16}},
+  {"seed":9,"transcript":{"calls":[{"write":[9,21]},{"write":[10,19]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":17}},
+  {"seed":16,"transcript":{"calls":[{"write":[16,35]},{"write":[17,33]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":17}},
+  {"seed":32,"transcript":{"calls":[{"write":[32,67]},{"write":[33,65]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":17}},
+  {"seed":255,"transcript":{"calls":[{"write":[255,513]},{"write":[256,511]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":19}},
+  {"seed":65535,"transcript":{"calls":[{"write":[65535,131073]},{"write":[65536,131071]}],"input_tokens":0,"output_tokens":0,"wall_ms":2,"terminal_context_bytes":24}}
+]
