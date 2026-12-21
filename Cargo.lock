@@ -143,7 +143,7 @@ dependencies = [
 
 [[package]]
 name = "eidolon-bait"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eidolon-core",
  "hmac",
@@ -152,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "eidolon-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "serde",
@@ -162,7 +162,7 @@ dependencies = [
 
 [[package]]
 name = "eidolon-degradation"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eidolon-core",
  "eidolon-demo-target",
@@ -172,14 +172,14 @@ dependencies = [
 
 [[package]]
 name = "eidolon-demo-target"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "eidolon-proxy"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bytes",
  "chrono",
@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "eidolon-semantic-canary"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "eidolon-trace"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "eidolon-core",

@@ -2,6 +2,24 @@
 
 All notable changes to Eidolon are documented here.
 
+## [0.3.0] - Research alpha
+
+### Added
+
+- Run `python3 examples/compare.py` from source to compare 50 seeded tasks
+  per client across direct, static-decoy and live Lab proxy conditions.
+  The summary separates task outcomes, request cost and confirmed containment.
+- Start and stop the disposable Docker Lab with the release's `deploy.sh`.
+  The script checks the pinned Compose download before use.
+- A 25-second [Lab introduction](media/eidolon-lab.mp4).
+
+### Limitations
+
+- The scripted follower always tries the advertised cue. This measures
+  routing, not whether real agents follow cues or how they adapt.
+- The live comparison requires a source checkout; native bundles include
+  the offline qualification. Lab use only, not a production boundary.
+
 ## [0.2.0] - Research alpha
 
 ### Added
@@ -75,5 +93,6 @@ Initial research-alpha source release.
 - semantic-canary scoring is an offline synthetic benchmark only, not runtime
   routing, containment, actor attribution, or accepted bait proof
 
+[0.3.0]: https://github.com/Darkroom4364/eidolon/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Darkroom4364/eidolon/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Darkroom4364/eidolon/releases/tag/v0.1.0
