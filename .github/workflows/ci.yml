@@ -143,6 +143,11 @@ jobs:
       - name: Smoke-test the loopback Lab quick start
         run: python3 examples/lab.py --check
 
+      - name: Check matched loopback delivery and legitimate-client controls
+        run: |
+          python3 examples/test_compare.py
+          sh -n scripts/deploy.sh
+
       - name: Verify offline semantic-canary qualification boundary
         run: |
           python3 scripts/ci/check-semantic-canary-capabilities.py

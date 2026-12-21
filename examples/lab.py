@@ -26,11 +26,11 @@ def loopback_address():
         return f"127.0.0.1:{sock.getsockname()[1]}"
 
 
-def build():
+def build(*targets):
     # Use Cargo's actual artifact paths, including custom target directories.
     result = subprocess.run(
         ["cargo", "build", "--locked", "--message-format=json-render-diagnostics",
-         "--bin", "eidolon-demo-target", "--bin", "eidolon-proxy"],
+         *targets],
         cwd=ROOT, check=True, stdout=subprocess.PIPE,
     )
     artifacts = (json.loads(line) for line in result.stdout.splitlines())
@@ -101,7 +101,7 @@ def main():
             if not binary.is_file() or not os.access(binary, os.X_OK):
                 raise RuntimeError(f"missing executable {binary}; extract the complete Lab bundle")
     else:
-        binaries = build()
+        binaries = build("--bin", "eidolon-demo-target", "--bin", "eidolon-proxy")
     with tempfile.TemporaryDirectory(prefix="eidolon-lab-") as state:
         target = loopback_address()
         with service(
