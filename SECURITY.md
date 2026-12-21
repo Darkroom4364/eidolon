@@ -4,8 +4,8 @@ Eidolon is a defensive active-defense project for owned or authorized web, API, 
 
 ## Supported Versions
 
-Security reports are accepted for the latest `0.1.x` release and the current
-`main` branch. Older research snapshots are unsupported.
+Security reports are accepted for the latest published Lab research alpha
+and the current `main` branch. Older research snapshots are unsupported.
 
 ## Reporting A Vulnerability
 
