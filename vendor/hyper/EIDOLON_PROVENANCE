@@ -9,7 +9,7 @@ Packaged source revision (.cargo_vcs_info.json, preserved byte-for-byte):
 
 All 70 packaged files were compared byte-for-byte with the cached release
 archive before patching. Preserve upstream LICENSE, notices, Cargo.toml.orig,
-Cargo.lock, and VCS metadata. The Cargo extraction marker .cargo-ok is omitted;
+and VCS metadata. The Cargo extraction marker .cargo-ok is omitted;
 it is not part of the release archive. No upstream source is reformatted.
 
 Upstream-to-vendor delta:
@@ -59,11 +59,14 @@ Upstream-to-vendor delta:
   It does not add Hyper to Eidolon's members or change production features.
 - .gitignore: keep the packaged Cargo.toml.orig despite the root *.orig rule
   and exclude build output from the standalone test workspace.
+- Cargo.lock: standalone test/development dependency updates for RustSec and
+  yanked releases, including the Tokio and ctutils fixes in #321 and the
+  serde_json 1.0.157, serde 1.0.230 and pin-project-lite 0.2.19 updates.
 - This provenance file.
 
 The root manifest exact-pins hyper = "=1.11.1" and patches crates.io to this
-directory. The root lockfile changes only Hyper's version and local source;
-the vendor lockfile is the unmodified released test/development lockfile.
+directory. The root and fuzz lockfiles resolve the patched library separately
+from the vendored workspace's test/development lockfile.
 The runtime enables only client,http1,server. Scoped upstream library tests
 also need http2 for their shared harness; this adds no production protocol.
 
