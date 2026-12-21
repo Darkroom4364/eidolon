@@ -146,8 +146,8 @@ With Docker Engine 28+ and Compose v2.20+, choose one of these paths:
 
 Open [http://127.0.0.1:9102/docs](http://127.0.0.1:9102/docs). Only the
 proxy publishes a port, on IPv4 loopback. Its health check reaches the demo
-over a private network. Logs and state use a disposable 64 MiB memory
-filesystem. Stop and remove the Lab with `docker compose down`. If port 9102
+over a private network. Logs and state use a disposable memory filesystem
+capped at 512 MiB. Stop and remove the Lab with `docker compose down`. If port 9102
 is busy, prefix the start command with `EIDOLON_PORT=19102` and use that
 port in the URL. Use `docker compose logs` to diagnose startup.
 
