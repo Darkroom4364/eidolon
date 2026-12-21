@@ -2,7 +2,7 @@
 
 Eidolon is a proof of concept Rust-first active defense project for autonomous cyber agents.
 
-> **Release status:** Eidolon `v0.2.0` is a research alpha for owned,
+> **Release status:** Eidolon `v0.3.0` is a research alpha for owned,
 > authorized lab environments. It is not production-ready, a security
 > boundary, or a general AI-attacker detector.
 
@@ -125,8 +125,13 @@ assets for a fixed version rather than the rolling `lab` images or CI builds.
 
 ### Docker Compose — no local Rust or Python
 
-From a checkout, start the published v0.2.0 Lab with Docker Engine 28+,
-Compose v2.20+, curl and `sha256sum` or `shasum`:
+For v0.3.0, download `deploy.sh` from the
+[release assets](https://github.com/Darkroom4364/eidolon/releases/tag/v0.3.0)
+and run `sh deploy.sh` from an empty directory. Use `sh deploy.sh down` to
+discard state. The release script pins that release's Compose checksum.
+
+The source checkout script remains pinned to v0.2.0. Both scripts require
+Docker Engine 28+, Compose v2.20+, curl and `sha256sum` or `shasum`:
 
 ```sh
 sh scripts/deploy.sh
@@ -286,9 +291,9 @@ examples/
 
 ## Current Status
 
-Eidolon Lab `v0.2.0` adds native bundles, container distribution, and offline
-task evaluation to the causal-bait, request-linked evidence, fail-closed
-routing and controlled-reality baseline. Issue `#213` recorded a one-time
+Eidolon Lab `v0.3.0` adds a live scripted comparison to the offline task
+benchmark, native bundles and container distribution. The comparison tests
+delivery and containment, not autonomous agent behavior. Issue `#213` recorded a one-time
 advisory engineering review; findings `#207` through `#212` were resolved
 independently, and proposed repository-wide enforcement in `#214` was retired.
 
@@ -345,7 +350,7 @@ identity, request-linked causality, bounded state, and canonical request
 targets. Those corrections do not by themselves make a production-readiness
 claim.
 
-Known v0.2 limits:
+Known v0.3 limits:
 
 - OrbStack is a behavioral harness, not an isolation proof.
 - The kind/Calico proof is local, stateless, and single-replica.
