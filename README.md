@@ -125,6 +125,20 @@ assets for a fixed version rather than the rolling `lab` images or CI builds.
 
 ### Docker Compose — no local Rust or Python
 
+From a checkout, start the published v0.2.0 Lab with Docker Engine 28+,
+Compose v2.20+, curl and `sha256sum` or `shasum`:
+
+```sh
+sh scripts/deploy.sh
+```
+
+The script verifies and caches the release's digest-pinned Compose file,
+starts project `eidolon-lab`, waits for health and prints the local URL.
+Use `EIDOLON_PORT=19102 sh scripts/deploy.sh` for another port.
+Run `sh scripts/deploy.sh down` to stop and discard state. To run from an
+empty directory, download [the script](scripts/deploy.sh) and use
+`sh deploy.sh` instead. Inspect downloaded scripts before running them.
+
 With Docker Engine 28+ and Compose v2.20+, choose one of these paths:
 
 - **Hosted images** (Linux amd64 or arm64): download the release's
