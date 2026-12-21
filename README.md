@@ -124,20 +124,40 @@ a production security boundary. The `v0.1.0` release remains source-only.
 
 ### Docker Compose — no local Rust or Python
 
-From this checkout with Docker Engine 28+ and Compose v2.20+:
+With Docker Engine 28+ and Compose v2.20+, choose one of these paths:
 
-```sh
-docker compose up --build --wait
-```
+- **Hosted images** (Linux amd64 or arm64): use just `compose.yaml` from
+  the matching revision. No Dockerfiles, source checkout, or compiler needed.
+  `lab` tracks published main builds. To pin a build or use a preview,
+  set `EIDOLON_TAG=sha-<full commit SHA>` from the **Publish tested Lab images**
+  job. Private packages require `docker login ghcr.io` with `read:packages`.
 
-Open [http://127.0.0.1:9102/docs](http://127.0.0.1:9102/docs). The first
-build downloads dependencies. Only the proxy publishes a port, on IPv4
-loopback. The health check reaches the demo through the proxy. The demo
-is on a private network; proxy logs and state live in a disposable 64 MiB
-memory filesystem. Stop and remove the Lab with `docker compose down`.
+  ```sh
+  docker compose -f compose.yaml up --pull always --no-build --wait
+  ```
 
-If port 9102 is busy, prefix the start command with `EIDOLON_PORT=19102`
-and use that port in the URL. Use `docker compose logs` to diagnose startup.
+- **Build locally** from this checkout: Compose automatically includes
+  `compose.override.yaml`, which builds local tags without overwriting the
+  hosted images. The first build downloads dependencies.
+
+  ```sh
+  docker compose up --build --wait
+  ```
+
+Open [http://127.0.0.1:9102/docs](http://127.0.0.1:9102/docs). Only the
+proxy publishes a port, on IPv4 loopback. Its health check reaches the demo
+over a private network. Logs and state use a disposable memory filesystem
+capped at 512 MiB. Stop and remove the Lab with `docker compose down`. If port 9102
+is busy, prefix the start command with `EIDOLON_PORT=19102` and use that
+port in the URL. Use `docker compose logs` to diagnose startup.
+
+The three GHCR packages are `ghcr.io/darkroom4364/eidolon-proxy`,
+`ghcr.io/darkroom4364/eidolon-demo-target`, and
+`ghcr.io/darkroom4364/eidolon-controlled-reality`. The Compose Lab uses the
+first two; the standalone renderer is for the isolated Lab profile. Publishing
+requires successful CI including the dependency audit and both native image
+builds. Owner pushes to `lab-preview/` branches publish commit tags only;
+pull requests never publish. New GHCR packages are private by default.
 
 ### Prebuilt Lab — no checkout or Rust
 

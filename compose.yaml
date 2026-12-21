@@ -8,9 +8,7 @@ x-lab-service: &lab-service
 services:
   demo:
     <<: *lab-service
-    build:
-      context: .
-      dockerfile: examples/shield-lab/Dockerfile.demo-target
+    image: ghcr.io/darkroom4364/eidolon-demo-target:${EIDOLON_TAG:-lab}
     environment:
       EIDOLON_OWNED_CLUSTER_LAB: "1"
       EIDOLON_LAB_TARGET_ADDR: "0.0.0.0:9101"
@@ -18,9 +16,7 @@ services:
 
   proxy:
     <<: *lab-service
-    build:
-      context: .
-      dockerfile: examples/shield-lab/Dockerfile.eidolon-proxy
+    image: ghcr.io/darkroom4364/eidolon-proxy:${EIDOLON_TAG:-lab}
     depends_on: [demo]
     networks: [default, lab]
     ports:
@@ -28,7 +24,8 @@ services:
         host_ip: 127.0.0.1
         published: "${EIDOLON_PORT:-9102}"
     tmpfs:
-      - /state:size=64m,mode=0700,uid=65532,gid=65532,noexec,nosuid,nodev
+      # Allow for two 128 MiB log families, policy state and atomic replacements.
+      - /state:size=512m,mode=0700,uid=65532,gid=65532,noexec,nosuid,nodev
     command:
       - --owned-cluster-lab
       - --listen-addr

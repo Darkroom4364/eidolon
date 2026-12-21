@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - 'lab-preview/**'
 
 env:
   CARGO_TERM_COLOR: always
@@ -14,6 +15,83 @@ permissions:
   contents: read
 
 jobs:
+  containers:
+    uses: ./.github/workflows/container-builds.yml
+    permissions:
+      contents: read
+
+  publish-lab:
+    name: Publish tested Lab images
+    needs: [containers, rust, lab-fixtures, production-http-fuzz, foxguard]
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'Darkroom4364/eidolon' &&
+      (github.ref == 'refs/heads/main' ||
+       (startsWith(github.ref, 'refs/heads/lab-preview/') && github.actor == github.repository_owner))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: publish-lab-${{ github.ref }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      EIDOLON_TAG: sha-${{ github.sha }}
+      EIDOLON_PORT: '19102'
+      COMPOSE_FILE: compose.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: compose.yaml
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tested-lab-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/tested
+      - name: Load only this run's tested images
+        run: |
+          for arch in amd64 arm64; do
+            docker load --input "$RUNNER_TEMP/tested/lab-$arch.tar"
+          done
+      - name: Authenticate to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish and verify both platforms under a commit tag
+        run: |
+          for name in proxy demo-target controlled-reality; do
+            image="ghcr.io/darkroom4364/eidolon-$name:$EIDOLON_TAG"
+            for arch in amd64 arm64; do
+              docker push --platform "linux/$arch" "$image-$arch"
+            done
+            docker buildx imagetools create -t "$image" "$image-amd64" "$image-arm64"
+            docker buildx imagetools inspect --raw "$image" |
+              jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]'
+            echo "\`$image\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Pull and exercise the hosted Lab
+        run: |
+          trap 'docker compose down' EXIT
+          docker compose up --pull always --no-build --wait --wait-timeout 90
+          curl -fsS --noproxy '*' --max-time 5 "http://127.0.0.1:$EIDOLON_PORT/health" |
+            jq -e '.target == "eidolon-demo-target" and .status == "ok"'
+      - name: Promote the current main build to the lab channel
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          test -n "$head_sha"
+          test "$head_sha" = "$GITHUB_SHA" || exit 0
+          for name in proxy demo-target controlled-reality; do
+            image="ghcr.io/darkroom4364/eidolon-$name"
+            docker buildx imagetools create -t "$image:lab" "$image:$EIDOLON_TAG"
+          done
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
+
   foxguard:
     name: Foxguard
     runs-on: ubuntu-latest
