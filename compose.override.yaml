@@ -1,0 +1,14 @@
+# Loaded automatically from a checkout. Use -f compose.yaml for registry images.
+services:
+  demo:
+    image: eidolon-lab-demo-target:local
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: examples/shield-lab/Dockerfile.demo-target
+  proxy:
+    image: eidolon-lab-proxy:local
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: examples/shield-lab/Dockerfile.eidolon-proxy
