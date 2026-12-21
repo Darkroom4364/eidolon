@@ -32,6 +32,19 @@ jobs:
             test "$(docker image inspect --format '{{.Architecture}}/{{.Config.User}}' "$image")" = 'amd64/65532:65532'
           done
 
+      - name: Verify disposable Compose Lab through its published loopback port
+        env:
+          EIDOLON_PORT: "19102"
+        run: |
+          trap 'docker compose down' EXIT
+          docker compose up --build --wait --wait-timeout 90
+          test "$(docker compose port proxy 9102)" = "127.0.0.1:$EIDOLON_PORT"
+          test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$(docker compose ps -q demo)")" = 0
+          curl -fsS --noproxy '*' --max-time 5 "http://127.0.0.1:$EIDOLON_PORT/health" |
+            jq -e '.target == "eidolon-demo-target" and .status == "ok"'
+          curl -fsS --noproxy '*' --max-time 5 "http://127.0.0.1:$EIDOLON_PORT/docs" |
+            grep -F '/api/v1/projects'
+
       - name: Smoke-test proxy and renderer entry points without networking
         run: |
           docker run --rm --network none --read-only --cap-drop ALL \

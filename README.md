@@ -119,6 +119,51 @@ Lab comes first. Shield comes after the mechanism is proven.
 
 ## Quick Start
 
+Choose one path for the disposable, synthetic Lab. None of these setups is
+a production security boundary. The `v0.1.0` release remains source-only.
+
+### Docker Compose — no local Rust or Python
+
+From this checkout with Docker Engine 28+ and Compose v2.20+:
+
+```sh
+docker compose up --build --wait
+```
+
+Open [http://127.0.0.1:9102/docs](http://127.0.0.1:9102/docs). The first
+build downloads dependencies. Only the proxy publishes a port, on IPv4
+loopback. The health check reaches the demo through the proxy. The demo
+is on a private network; proxy logs and state live in a disposable 64 MiB
+memory filesystem. Stop and remove the Lab with `docker compose down`.
+
+If port 9102 is busy, prefix the start command with `EIDOLON_PORT=19102`
+and use that port in the URL. Use `docker compose logs` to diagnose startup.
+
+### Prebuilt Lab — no checkout or Rust
+
+With Python 3.9+, download `eidolon-lab-linux-x86_64` (Linux x86_64, Ubuntu
+22.04 or compatible) or `eidolon-lab-macos-arm64` (Apple Silicon) from the
+**Artifacts** section of a trusted [Lab binaries workflow run](https://github.com/Darkroom4364/eidolon/actions/workflows/lab-binaries.yml).
+These are unsigned development builds, not notarized releases. Check the
+source revision and CI results first. Artifacts expire after 30 days and
+GitHub requires sign-in. Unzip one download into an empty directory, then run:
+
+```sh
+shasum -a 256 -c eidolon-lab-*.tar.gz.sha256 &&
+tar -xzf eidolon-lab-*.tar.gz &&
+cd eidolon-lab-*/ &&
+python3 lab.py --prebuilt
+```
+
+The checksum detects corruption, not publisher identity. Open the printed
+`/docs` URL. Ctrl+C stops both processes and removes temporary state.
+Use `python3 lab.py --prebuilt --check` for a one-shot health check.
+The standalone tools are in `bin/`; `bin/degradation-qualify` runs the
+offline benchmark. To build the archive locally on either supported platform,
+run `python3 scripts/package-lab.py` from source and look in `target/lab-dist/`.
+
+### From source
+
 From this checkout on Linux x86_64 or macOS arm64, with Rust 1.95+ and
 Python 3.9+ installed, run:
 

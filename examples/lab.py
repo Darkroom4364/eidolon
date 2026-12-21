@@ -80,8 +80,17 @@ def check_health(proxy):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="stop after the health check")
+    parser.add_argument("--prebuilt", action="store_true",
+                        help="use the extracted bundle's bin/ directory instead of Cargo")
     args = parser.parse_args()
-    binaries = build()
+    if args.prebuilt:
+        directory = Path(__file__).resolve().parent / "bin"
+        binaries = {name: directory / name for name in ("eidolon-demo-target", "eidolon-proxy")}
+        for binary in binaries.values():
+            if not binary.is_file() or not os.access(binary, os.X_OK):
+                raise RuntimeError(f"missing executable {binary}; extract the complete Lab bundle")
+    else:
+        binaries = build()
     with tempfile.TemporaryDirectory(prefix="eidolon-lab-") as state:
         target = loopback_address()
         with service(
