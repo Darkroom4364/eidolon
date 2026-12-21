@@ -24,7 +24,8 @@ services:
         host_ip: 127.0.0.1
         published: "${EIDOLON_PORT:-9102}"
     tmpfs:
-      - /state:size=64m,mode=0700,uid=65532,gid=65532,noexec,nosuid,nodev
+      # Allow for two 128 MiB log families, policy state and atomic replacements.
+      - /state:size=512m,mode=0700,uid=65532,gid=65532,noexec,nosuid,nodev
     command:
       - --owned-cluster-lab
       - --listen-addr

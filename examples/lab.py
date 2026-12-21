@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,12 +38,19 @@ def build():
             for item in artifacts if item.get("executable")}
 
 
+def drain(stream):
+    # Demo writes synchronously emit audit events, even after startup.
+    while stream.read(65536):
+        pass
+
+
 @contextmanager
 def service(binary, state, address, *args, env):
     # Only pass explicit Lab settings, not inherited cluster configuration.
     with subprocess.Popen(
         [binary, *args], cwd=state, env=env, stdout=subprocess.PIPE, bufsize=0
     ) as child:
+        reader = threading.Thread(target=drain, args=(child.stdout,))
         try:
             expected = f"{binary.name} listening on http://{address}".encode()
             deadline = time.monotonic() + 10
@@ -55,6 +63,7 @@ def service(binary, state, address, *args, env):
                     raise RuntimeError(f"{binary.name} exited before binding {address}")
                 if line.strip() == expected:
                     break
+            reader.start()
             yield
         finally:
             child.terminate()
@@ -62,6 +71,8 @@ def service(binary, state, address, *args, env):
                 child.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 child.kill()
+            if reader.is_alive():
+                reader.join()
 
 
 def check_health(proxy):

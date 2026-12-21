@@ -43,6 +43,16 @@ jobs:
               --file "examples/shield-lab/Dockerfile.${component}" \
               --tag "$image" .
             test "$(docker image inspect --format '{{.Architecture}}/{{.Config.User}}' "$image")" = "$ARCH/65532:65532"
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --entrypoint /bin/sh "$image" -ec '
+                cd /usr/share/doc/eidolon
+                test -s LICENSE
+                test -s serde_json-*/LICENSE-MIT
+                if [ "$1" != demo-target ]; then
+                  test -s hyper/LICENSE
+                  test -s hyper/EIDOLON_PROVENANCE
+                fi
+              ' sh "$name"
           done
 
       - name: Verify the standalone Compose file with the exact images built above

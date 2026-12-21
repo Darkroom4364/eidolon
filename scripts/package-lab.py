@@ -1,5 +1,6 @@
-"""Build the native Lab bundle on a supported host; no release or signing step."""
+"""Package Lab binaries and their dependency notices for archives or images."""
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -20,10 +21,14 @@ BINARIES = {
 }
 
 
-def build(bundle, target):
+def build(bundle, expected, *selection):
+    metadata = subprocess.check_output(
+        ["cargo", "metadata", "--locked", "--no-deps", "--format-version=1"], cwd=ROOT,
+    )
+    members = set(json.loads(metadata)["workspace_members"])
     result = subprocess.run(
-        ["cargo", "build", "--locked", "--release", "--workspace", "--bins",
-         "--target", target, "--message-format=json-render-diagnostics"],
+        ["cargo", "build", "--locked", "--release", *selection,
+         "--message-format=json-render-diagnostics"],
         cwd=ROOT, check=True, stdout=subprocess.PIPE,
     )
     binaries = bundle / "bin"
@@ -34,17 +39,19 @@ def build(bundle, target):
         if item["reason"] != "compiler-artifact":
             continue
         name = item["target"]["name"]
-        if item.get("executable") and name in BINARIES:
+        if item.get("executable") and name in expected:
             shutil.copy2(item["executable"], binaries / name)
-        source = Path(item["manifest_path"]).parent
-        if not source.is_relative_to(ROOT) or source == ROOT / "vendor/hyper":
-            dependencies.add(source)
+        if item["package_id"] not in members:
+            dependencies.add(Path(item["manifest_path"]).parent)
 
-    missing = BINARIES - {file.name for file in binaries.iterdir()}
+    missing = expected - {file.name for file in binaries.iterdir()}
     if missing:
         raise SystemExit(f"Missing executable(s): {sorted(missing)}")
+    licenses = bundle / "licenses"
+    licenses.mkdir()
+    shutil.copyfile(ROOT / "LICENSE", licenses / "LICENSE")
     for source in dependencies:
-        dest = bundle / "licenses" / source.name
+        dest = licenses / source.name
         for path in source.iterdir():
             if path.name.upper().startswith(("LICENSE", "NOTICE", "COPYING", "EIDOLON_PROVENANCE")):
                 dest.mkdir(parents=True, exist_ok=True)
@@ -52,11 +59,20 @@ def build(bundle, target):
                     shutil.copyfile(path, dest / path.name)
                 elif path.is_dir():
                     shutil.copytree(path, dest / path.name)
-    for file in ("LICENSE", "README.md", "examples/lab.py"):
-        shutil.copyfile(ROOT / file, bundle / Path(file).name)
+        if not dest.is_dir() or not any(
+            path.name.upper().startswith(("LICENSE", "COPYING")) for path in dest.iterdir()
+        ):
+            raise SystemExit(f"Missing dependency license: {source.name}")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--container-bin", choices=sorted(BINARIES))
+    args = parser.parse_args()
+    if args.container_bin:
+        build(ROOT / "target/lab-image", {args.container_bin}, "--bin", args.container_bin)
+        return
+
     host = (platform.system(), platform.machine())
     if host not in PLATFORMS:
         raise SystemExit("Build on Linux x86_64 or macOS arm64")
@@ -65,7 +81,10 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as temp:
         bundle = Path(temp) / f"eidolon-lab-{platform_name}"
-        build(bundle, target)
+        build(bundle, BINARIES, "--workspace", "--bins", "--target", target)
+        (bundle / "licenses/LICENSE").rename(bundle / "LICENSE")
+        for file in ("README.md", "examples/lab.py"):
+            shutil.copyfile(ROOT / file, bundle / Path(file).name)
         archive = output / f"{bundle.name}.tar.gz"
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(bundle, arcname=bundle.name)

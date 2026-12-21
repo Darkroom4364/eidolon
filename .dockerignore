@@ -1,6 +1,9 @@
 **
 !Cargo.toml
 !Cargo.lock
+!LICENSE
+!scripts
+!scripts/package-lab.py
 !vendor
 !vendor/hyper
 !vendor/hyper/**
