@@ -330,14 +330,6 @@ pub fn evaluate_request(input: RequestEvaluationInput<'_>) -> RequestEvaluation 
             input.reason_path,
         )
         .or_else(|| {
-            policy::transition_to_suspicious_from_discovery_fanout(
-                policy_state,
-                input.reason_path,
-                input.ingress_identity,
-                input.discovery_recon_state.fanout,
-            )
-        })
-        .or_else(|| {
             policy::transition_to_suspicious_from_aggregated_discovery_recon(
                 policy_state,
                 input.reason_path,
@@ -935,7 +927,7 @@ mod tests {
     }
 
     #[test]
-    fn fanout_and_aggregate_promotions_are_directly_testable() {
+    fn discovery_fanout_alone_does_not_promote_but_aggregate_signals_can() {
         let prefixes = vec!["/docs".to_string(), "/openapi.json".to_string()];
         let identity = IngressIdentity::default();
         let default_signals = IngressAdvisorySignals::default();
@@ -948,6 +940,7 @@ mod tests {
             ingress_identity: &identity,
             ingress_signals: &default_signals,
             discovery_recon_state: DiscoveryReconState {
+                request_count: 2,
                 fanout: DiscoverySurfaceFanout {
                     docs_seen: true,
                     openapi_seen: true,
@@ -961,9 +954,12 @@ mod tests {
                 ..Default::default()
             },
         });
-        assert!(fanout.transitions[0]
-            .reason
-            .contains("discovery-surface fanout"));
+        assert!(fanout.transitions.is_empty());
+        assert_eq!(fanout.decision.policy_state, PolicyState::Observe);
+        assert_eq!(
+            fanout.decision.routing_decision,
+            RoutingDecision::ProtectedUpstream
+        );
 
         let aggregate_signals = agentic_signals(35);
         let aggregate = evaluate_request(RequestEvaluationInput {
@@ -977,6 +973,10 @@ mod tests {
             discovery_recon_state: DiscoveryReconState {
                 request_count: 2,
                 query_seen: true,
+                fanout: DiscoverySurfaceFanout {
+                    docs_seen: true,
+                    openapi_seen: true,
+                },
                 ..Default::default()
             },
             request_facts: RequestPolicyFacts {

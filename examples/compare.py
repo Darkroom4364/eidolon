@@ -232,13 +232,18 @@ def verify_trace(trial, events, follow):
                 'non-delivery without controlled routing')
 
 
-def verify_session(trial, path, follow):
-    with path.open() as stream:
-        events = [json.loads(line) for line in stream]
+def session_id(trial):
     name, _, value = trial.cookie.partition('=')
     require(name == 'eidolon_session', 'missing session cookie')
     identity = value.split('.')[3] if value.startswith('v1.') else value
-    require(identity and events and events[0]['session_id'] == identity, 'session mismatch')
+    require(identity, 'empty session cookie')
+    return identity
+
+
+def verify_session(trial, path, follow):
+    with path.open() as stream:
+        events = [json.loads(line) for line in stream]
+    require(events and events[0]['session_id'] == session_id(trial), 'session mismatch')
     verify_trace(trial, events, follow)
 
 

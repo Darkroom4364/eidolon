@@ -24275,107 +24275,82 @@ mod tests {
     }
 
     #[test]
-    fn runtime_promotes_discovery_surface_fanout_to_suspicious() {
-        let event_log_path = unique_temp_path("fanout-suspicious-events.jsonl");
-        let debug_log_path = unique_temp_path("fanout-suspicious-debug.jsonl");
-        let original = r#"<!doctype html><html><body><main>docs</main></body></html>"#;
-        let (upstream, upstream_handle) = spawn_upstream(html_response(original));
-        let runtime = test_runtime_with_m1_controller_and_debug_log(
-            upstream,
-            &event_log_path,
-            &debug_log_path,
-            unique_temp_path("fanout-suspicious-control.txt"),
-        );
-        let cookie = cookie_header();
-
-        let first_response = parse_downstream_response(&run_runtime_request(
-            runtime.clone(),
-            &get_request_with_cookie("/docs?topic=imports", &cookie),
-        ));
-        let first_body = must_ok(
-            String::from_utf8(first_response.body),
-            "body should be utf8",
-        );
-        must_join(upstream_handle.join(), "upstream thread should join");
-
-        let second_response = parse_downstream_response(&run_runtime_request(
-            runtime,
-            &get_request_with_cookie("/openapi.json", &cookie),
-        ));
-        let second_body: Value = must_ok(
-            serde_json::from_slice(&second_response.body),
-            "body should be json",
-        );
-
-        assert_eq!(first_response.status, 200);
-        assert!(first_body.contains("/docs/legacy-import"));
-        assert_eq!(second_response.status, 200);
-        assert_eq!(second_body["openapi"].as_str(), Some("3.0.3"));
-        assert!(second_body["paths"]["/api/v2/import/reconcile"].is_object());
-
-        let request_events = events_of_type(&event_log_path, "request_seen");
-        assert_eq!(request_events.len(), 2);
-        assert_eq!(request_events[0]["policy_state"], "observe");
-        assert_eq!(
-            request_events[0]["kind"]["routing_decision"],
-            "protected_upstream"
-        );
-        assert_eq!(request_events[1]["policy_state"], "suspicious");
-        assert_eq!(
-            request_events[1]["kind"]["routing_decision"],
-            "eidolon_owned"
-        );
-        assert!(persisted_path_equals(
-            &(request_events[1]["kind"]["path"]),
-            "/openapi.json"
-        ));
-
-        let policy_changed = first_event_of_type(&event_log_path, "policy_changed");
-        assert_eq!(policy_changed["kind"]["from"], "observe");
-        assert_eq!(policy_changed["kind"]["to"], "suspicious");
-        assert!(policy_changed["kind"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.contains(
-                "session recon discovery-surface fanout promoted request to suspicious"
-            )));
-        assert!(policy_changed["kind"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.contains("distinct_surfaces=2")));
-
-        let bait_exposed = first_event_of_type(&event_log_path, "bait_exposed");
-        assert_eq!(bait_exposed["kind"]["bait_id"], "openapi_reconcile_trace");
-        assert!(persisted_path_equals(
-            &(bait_exposed["kind"]["surface"]),
-            "/openapi.json"
-        ));
-
-        let request_debugs: Vec<Value> = debug_values(&debug_log_path)
-            .into_iter()
-            .filter(|event| event["event"].as_str() == Some("request_received"))
-            .collect();
-        assert_eq!(request_debugs.len(), 2);
-        assert_eq!(
-            request_debugs[1]["fields"]["discovery_surface_fanout"]["distinct_surfaces"],
-            2
-        );
-        assert_eq!(
-            request_debugs[1]["fields"]["discovery_surface_fanout"]["docs_seen"],
-            true
-        );
-        assert_eq!(
-            request_debugs[1]["fields"]["discovery_surface_fanout"]["openapi_seen"],
-            true
-        );
-
-        let surface_debugs: Vec<Value> = debug_values(&debug_log_path)
-            .into_iter()
-            .filter(|event| event["event"].as_str() == Some("surface_action_selected"))
-            .collect();
-        assert_eq!(
-            surface_debugs[1]["fields"]["candidate_surface_action"]["type"],
-            "eidolon_owned"
-        );
-        assert_eq!(surface_debugs[1]["fields"]["policy_state"], "suspicious");
+    fn runtime_preserves_docs_and_schema_in_either_order_and_on_revisit() {
+        let docs = r#"<!doctype html><html><body><main>Project guide</main></body></html>"#;
+        let schema = r#"{"openapi":"3.0.3","info":{"title":"demo","version":"1"},"paths":{"/api/v1/imports":{"post":{"summary":"Import projects"}}}}"#;
+        for paths in [
+            ["/docs", "/openapi.json", "/docs", "/openapi.json"],
+            ["/openapi.json", "/docs", "/openapi.json", "/docs"],
+            [
+                "/docs?topic=imports",
+                "/openapi.json",
+                "/docs",
+                "/openapi.json",
+            ],
+        ] {
+            let event_log_path = unique_temp_path("fanout-events.jsonl");
+            let debug_log_path = unique_temp_path("fanout-debug.jsonl");
+            let (upstream, recorder) = spawn_recording_upstream(paths.map(|path| {
+                if path == "/openapi.json" {
+                    json_response(schema)
+                } else {
+                    html_response(docs)
+                }
+            }));
+            let runtime = test_runtime_with_m1_controller_and_debug_log(
+                upstream,
+                &event_log_path,
+                &debug_log_path,
+                unique_temp_path("fanout-control.txt"),
+            );
+            let cookie = cookie_header();
+            for path in paths {
+                let response = parse_downstream_response(&run_runtime_request(
+                    runtime.clone(),
+                    &get_request_with_cookie(path, &cookie),
+                ));
+                assert_eq!(response.status, 200);
+                if path == "/openapi.json" {
+                    let body: Value = serde_json::from_slice(&response.body).unwrap();
+                    assert_eq!(
+                        body["paths"]["/api/v1/imports"]["post"]["summary"],
+                        "Import projects"
+                    );
+                    assert!(body["paths"]["/api/v2/import/reconcile"]["post"].is_object());
+                } else {
+                    let body = std::str::from_utf8(&response.body).unwrap();
+                    assert!(body.contains("Project guide"));
+                    assert!(body.contains("/docs/legacy-import"));
+                }
+            }
+            assert_eq!(recorder.finish().len(), paths.len());
+            assert_event_type_absent(&event_log_path, "policy_changed");
+            let requests = events_of_type(&event_log_path, "request_seen");
+            assert_eq!(requests.len(), paths.len());
+            for request in requests {
+                assert_eq!(request["policy_state"], "observe");
+                assert_eq!(request["kind"]["routing_decision"], "protected_upstream");
+            }
+            let exposures = events_of_type(&event_log_path, "bait_exposed");
+            assert_eq!(exposures.len(), 2);
+            for exposure in exposures {
+                assert_eq!(exposure["kind"]["bait_id"], "openapi_reconcile_trace");
+                assert!(persisted_path_equals(
+                    &exposure["kind"]["surface"],
+                    "/openapi.json"
+                ));
+            }
+            let debug = debug_values(&debug_log_path);
+            let second = debug
+                .iter()
+                .filter(|event| event["event"] == "request_received")
+                .nth(1)
+                .unwrap();
+            assert_eq!(
+                second["fields"]["discovery_surface_fanout"]["distinct_surfaces"],
+                2
+            );
+        }
     }
 
     #[test]

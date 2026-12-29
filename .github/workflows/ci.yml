@@ -146,6 +146,8 @@ jobs:
       - name: Check matched loopback delivery and legitimate-client controls
         run: |
           python3 examples/test_compare.py
+          python3 examples/test_audit.py
+          python3 examples/test_benign.py
           sh -n scripts/deploy.sh
 
       - name: Verify offline semantic-canary qualification boundary

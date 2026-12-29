@@ -92,6 +92,49 @@ an adaptive client's ability to solve tasks, recover, or avoid the decoy.
   trace, wrong response, or unexpected upstream request aborts qualification;
   it is not a successful defense. A failed gate exits nonzero.
 
+## Labeled benign sessions
+
+Run `python3 examples/benign.py` from source (Python 3.9+, Rust 1.95+).
+The command starts the synthetic demo target and runs these six fixed
+sessions through the real loopback proxy with the comparison's minted
+OpenAPI profile. Each session gets a new proxy process, secret, cookie
+jar and state directory. There are no target arguments or external clients.
+
+| Profile | First session | Second session |
+|---|---|---|
+| curl-like | Health, schema, list projects, read alpha | Schema, submit a synthetic import, check its status |
+| browser-like | Home, docs, schema, revisit docs | Docs, schema, list projects, read bravo, revisit home |
+| crawler-like | Home, schema, docs, project list, import status | Schema, list projects, retry that safe GET after discarding the first result, read alpha and bravo |
+
+Expect 200 and the requested content for reads, 202 and the no-write
+acknowledgement for the import, no confirmed actions and no containment.
+The retry models loss at the client, not a real transport failure. A separate
+cue follower uses the comparison receiver and the same proxy profile and
+evidence checks. It must confirm the minted action, enter controlled reality
+and prevent delivery of the subsequent batch. It is never a benign sample.
+
+The `eidolon.benign-sessions/v1` JSON summary reports counts per profile
+and in aggregate. `valid` requires a complete, session-linked trace matching
+the observed requests and responses, including the expected schema exposure.
+`inconclusive` sessions do not enter the denominator. `false_positive_rate`
+is `confirmed_chains / valid`, or `null` without valid sessions; each session
+counts at most once. `contained` counts observed containment independently,
+even without a confirmed action. `tasks_passed` checks response content and
+status independently of trace validity. `task_failures` counts the first
+failure per session by category, without URLs or response bodies. A 200
+schema missing the legitimate import POST is a `missing_import_operation`
+failure, even when no confirmed chain or containment occurred. An interrupted
+task cannot pass.
+
+Exit 0 requires all six sessions valid, all tasks passed, zero confirmed
+chains, zero containment and a passing positive control. Otherwise the
+command exits nonzero. Reading both docs and schema must preserve the
+legitimate import operation alongside the synthetic cue. CI also retains
+the matched comparison's separate 50/50 gate in all three conditions.
+This small scripted sample is not an
+estimate for production traffic. The older direct-target shell collector
+below cannot measure proxy false positives.
+
 ## V0 Metrics
 
 Required v0 metric names:

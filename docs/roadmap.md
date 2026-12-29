@@ -417,8 +417,8 @@ Status checklist:
   so the same linked follow-up classes now promote from either top-level
   discovery anchor
   (`main`)
-- [x] Same-session discovery fanout promotion across `/docs` and
-  `/openapi.json` exists (`main`)
+- [x] Same-session visits to `/docs` and `/openapi.json` are recorded
+  without promoting ordinary browsing to `suspicious` (#342)
 - [x] `suspicious -> rate_limited` exists for same-bait near misses
   (`main`)
 - [x] `rate_limited -> blocked` exists for repeated same-bait near misses

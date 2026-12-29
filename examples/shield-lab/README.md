@@ -629,11 +629,10 @@ authenticated advisory OpenAPI discovery request is promoted from `observe` to
 rewritten upstream schema, and exports the same
 `preserve_eidolon_routing` recommendation.
 
-A separate fanout smoke proves the first session-recon promotion slice: one session
-first requests `/docs` and then `/openapi.json`, gets promoted from `observe`
-to `suspicious` on the second request because it fanned out across both
-discovery surfaces, and is then served from the owned OpenAPI path with the
-same `preserve_eidolon_routing` export recommendation.
+The discovery fanout smoke checks that reading `/docs` and then `/openapi.json`
+in one session stays in `observe`. The rewritten schema must retain the
+legitimate import operation alongside the synthetic cue, and the edge
+recommendation must remain `observe`.
 
 The seventh smoke proves the first `suspicious -> rate_limited` slice: a session
 that was promoted on the owned docs surface and then performs a wrong-header

@@ -231,9 +231,9 @@ The current M5 slice is intentionally narrow:
   for one medium-score `/openapi.json` discovery request plus churn across two
   linked bait classes, so the same linked recon fanout now works from the
   OpenAPI side instead of assuming `/docs` is always the first discovery anchor
-- one conservative session-recon promotion now exists for same-session
-  discovery-surface fanout across `/docs` and `/openapi.json`, while stronger
-  trusted identities still suppress that low-confidence runtime promotion
+- reading `/docs` and `/openapi.json` in either order is ordinary discovery.
+  The proxy records both visits, but visiting both surfaces alone does not
+  promote a session to `suspicious` or replace the legitimate schema.
 - suspicious `GET /docs` and `GET /openapi.json` discovery requests now receive
   Eidolon-owned bait surfaces instead of rewritten upstream discovery views,
   and those owned responses record normal bait exposure so same-session causal
