@@ -135,6 +135,67 @@ This small scripted sample is not an
 estimate for production traffic. The older direct-target shell collector
 below cannot measure proxy false positives.
 
+## Reproducing a Lab result
+
+Use a clean checkout of the revision being measured. Git, Python 3.9+,
+Rust/Cargo 1.95+ and the locked Cargo dependencies are required. Run from
+the repository root and keep the output outside the checkout:
+
+```sh
+python3 examples/reproduce.py > ../lab-results.json
+```
+
+The command builds the proxy, demo and task scorer once. Each of **two**
+passes creates fresh clients, receivers, processes and session state. Each
+pass qualifies 50 tasks per client and condition (300 trials), six separate
+benign sessions and one positive control, then checks a synthetic audit.
+A dirty checkout, failed qualification or deterministic mismatch exits
+nonzero without a result. Use `compare.py` or `benign.py` separately to
+investigate a failed qualification.
+
+The inputs shipped in the checkout are `Cargo.lock`, the ordered
+`crates/eidolon-degradation/fixtures/*/records.json` workloads, the proxy
+profile in `examples/compare.py`, the case matrix and agent strings in
+`examples/benign.py`, and `examples/fixtures/audit-v2.jsonl`. No external
+traffic, model outputs or private event logs are needed. The result records
+the commit, commands, tool versions, OS/architecture and SHA-256 identities.
+Structured identities use Python's sorted, compact JSON encoding of the
+ordered tasks (including seeds and calls), proxy profile and `[CASES, AGENTS]`;
+the lockfile and audit fixture use their file bytes.
+
+Inspect the synthetic example independently with:
+
+```sh
+python3 examples/audit.py examples/fixtures/audit-v2.jsonl
+```
+
+Expect one mint-confirmed action, one verified controlled entry after 4 ms
+of **fixture time**, and zero proxy upstream routes for one later request.
+There is no receiver file: independent receipt is unknown (`null`), not zero.
+
+To verify someone else's `lab-results.json`, check out the exact
+`source_revision` in a clean clone, then run:
+
+```sh
+python3 examples/reproduce.py --verify ../lab-results.json > ../reproduced.json
+```
+
+The `eidolon.lab-results/v1` verifier compares the revision, input identities,
+run count and complete `results` object against the fresh two-pass result.
+It reports a differing field on stderr. `failed_task_indices` are zero-based
+positions in the ordered workload within each condition. The comparison
+includes task failures, request and byte counts, evidence, containment,
+receiver counts and benign outcomes. It does not require the same host,
+tool versions or timings. `timing_us` stores each run's medians separately;
+generated IDs, raw transcripts, cookies and logs are not exported. Matching
+results do not authenticate a publisher.
+
+CI uploads `lab-results-<commit>` for the tested checkout. For the v0.4.0
+candidate, attach that exact candidate's `lab-results.json` with its embedded
+interpretation, not a PR merge-ref build from another revision. These fixed
+clients test delivery and containment, not autonomous behavior or production
+effectiveness.
+
 ## V0 Metrics
 
 Required v0 metric names:

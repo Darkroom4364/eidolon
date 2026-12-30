@@ -150,6 +150,19 @@ jobs:
           python3 examples/test_benign.py
           sh -n scripts/deploy.sh
 
+      - name: Reproduce Lab results with independent session state
+        run: |
+          python3 examples/test_reproduce.py
+          python3 examples/reproduce.py > "$RUNNER_TEMP/lab-results.json"
+
+      - name: Upload verified Lab summary
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lab-results-${{ github.sha }}
+          path: ${{ runner.temp }}/lab-results.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Verify offline semantic-canary qualification boundary
         run: |
           python3 scripts/ci/check-semantic-canary-capabilities.py

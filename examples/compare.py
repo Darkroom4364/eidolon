@@ -301,8 +301,9 @@ def summarize(tasks, trials, outcomes, baseline):
     }
 
 
-def compare(binaries):
-    tasks = workload()
+def compare(binaries, *, tasks=None, include_task_results=False):
+    if tasks is None:
+        tasks = workload()
     report = {'contract_version': 'eidolon.lab-comparison/v1', 'summary_only': True,
               'workload': 'scripted-batch-delivery', 'clients': {}}
     for client in ('legitimate', 'cue_follower'):
@@ -312,6 +313,9 @@ def compare(binaries):
             if mode == 'direct':
                 baseline = outcomes
             lanes[mode] = summarize(tasks, trials, outcomes, baseline)
+            if include_task_results:
+                # Positions in the ordered workload, not raw seeds or client inputs.
+                lanes[mode]['failed_task_indices'] = [i for i, passed in enumerate(outcomes) if not passed]
         report['clients'][client] = lanes
     normal = report['clients']['legitimate']['eidolon']
     report['false_positive_rate'] = normal['confirmed_actions'] / normal['tasks']
