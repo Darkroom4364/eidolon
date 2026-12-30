@@ -79,6 +79,20 @@ class Audit(unittest.TestCase):
         self.rows[4]['request_id'] = None
         self.assertIn('? | `bait_action_observed` | unverified', self.render(self.rows))
 
+    def test_matching_non_string_links_are_malformed(self):
+        for pair in (((0, 'path'), (1, 'surface')), ((3, 'method'), (4, 'method')),
+                     ((3, 'path'), (4, 'path'))):
+            with self.subTest(pair=pair):
+                rows = copy.deepcopy(self.rows)
+                for index, key in pair:
+                    rows[index]['kind'][key] = ['private_value']
+                self.events.write_text('\n'.join(map(json.dumps, rows)))
+                run = self.run_cli()
+                self.assertEqual(run.returncode, 1)
+                self.assertEqual(run.stdout, '')
+                self.assertIn('invalid v2 event', run.stderr)
+                self.assertNotIn('private_', run.stderr)
+
     def test_unverified_action_route_cannot_confirm_entry(self):
         for route in ('protected_upstream', 'rewritten_upstream', 'rate_limited', None):
             with self.subTest(route=route):

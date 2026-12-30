@@ -87,6 +87,11 @@ def load(path):
             time = datetime.fromisoformat(stamp.replace('Z', '+00:00'))
             if time.tzinfo is None:
                 raise ValueError
+            if kind['type'] in ('request_seen', 'bait_action_observed', 'reality_escape_attempt'):
+                identifier(kind, 'method')
+                identifier(kind, 'path')
+            if kind['type'] == 'bait_exposed':
+                identifier(kind, 'surface')
             if kind['type'] == 'response_served' and kind['routing_decision'] not in ROUTES:
                 raise ValueError
             if kind.get('bait_class') is not None and kind['bait_class'] not in BAIT_CLASSES:
