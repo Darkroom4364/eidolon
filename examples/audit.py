@@ -14,6 +14,7 @@ import sys
 UPSTREAM = {'protected_upstream', 'rewritten_upstream'}
 CONTROLLED = {'controlled_reality', 'rate_limited'}
 ROUTES = UPSTREAM | CONTROLLED | {'eidolon_owned'}
+BAIT_CLASSES = {'docs', 'open_api', 'hidden_route', 'fake_credential_token', 'js_discovered_route'}
 EVENTS = {'request_seen', 'response_served', 'bait_exposed', 'bait_action_observed',
           'policy_changed', 'policy_decision', 'controlled_reality_entered',
           'rate_limit_applied', 'reality_escape_attempt'}
@@ -87,6 +88,8 @@ def load(path):
             if time.tzinfo is None:
                 raise ValueError
             if kind['type'] == 'response_served' and kind['routing_decision'] not in ROUTES:
+                raise ValueError
+            if kind.get('bait_class') is not None and kind['bait_class'] not in BAIT_CLASSES:
                 raise ValueError
             for key in ('bait_id', 'exposure_id'):
                 if kind.get(key) is not None:
@@ -175,6 +178,8 @@ class Evidence:
                             <= seen.time <= event.time <= events[end].time
                             and source.kind.get('surface') and source.kind['surface'] == events[first].kind.get('path')
                             and source.kind.get('bait_id') and source.kind['bait_id'] == kind.get('bait_id')
+                            and source.kind.get('bait_class') and source.kind['bait_class'] == kind.get('bait_class')
+                            and seen.kind.get('routing_decision') in ('eidolon_owned', 'controlled_reality')
                             and minted(source.kind) and source.kind['header_value_mint'] == kind.get('header_value_mint')
                             and kind.get('header_value_mint_status') == 'matched_session_value'
                             and all(seen.kind.get(k) and seen.kind[k] == kind.get(k) for k in ('method', 'path'))):

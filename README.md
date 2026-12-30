@@ -353,6 +353,8 @@ The audit needs only Python 3.9+ and local files. It reads UTF-8 JSONL in
 file order, one v2 event per line, with session ID, timezone-aware timestamp
 and a recognized event kind. Missing request links, duplicate exposures,
 incomplete request pairs or rejected mint proofs cannot establish a chain.
+The exposure and action must have the same recorded bait class. The action
+request must have been routed to `eidolon_owned` or `controlled_reality`.
 A confirmed action and a controlled response on that request are separate
 findings. Later routing is measured from the first recorded entry marker,
 even if the cause of that entry is unverified. Receiver counts are distinct

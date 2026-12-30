@@ -18,7 +18,8 @@ class Audit(unittest.TestCase):
         self.events = Path(tmp.name) / 'private_filename'
         self.hits = Path(tmp.name) / 'private_receiver'
         mint = dict(kind='session_hmac_sha256_v1', header_name='private_header', prefix='private_token')
-        link = dict(bait_id='private_bait', exposure_id='private_exposure', header_value_mint=mint)
+        link = dict(bait_id='private_bait', bait_class='open_api',
+                    exposure_id='private_exposure', header_value_mint=mint)
         self.rows = []
 
         def add(request, name, **fields):
@@ -30,7 +31,7 @@ class Audit(unittest.TestCase):
         add(1, 'request_seen', method='GET', path='/private_surface')
         add(1, 'bait_exposed', surface='/private_surface', **link)
         add(1, 'response_served', status=200, routing_decision='rewritten_upstream')
-        add(2, 'request_seen', method='POST', path='/private_action')
+        add(2, 'request_seen', method='POST', path='/private_action', routing_decision='eidolon_owned')
         add(2, 'bait_action_observed', method='POST', path='/private_action',
             header_value_mint_status='matched_session_value', **link)
         add(2, 'controlled_reality_entered', reason='private_payload')
@@ -66,6 +67,7 @@ class Audit(unittest.TestCase):
         for field, value in [('header_value_mint_status', 'replay_seen'),
                              ('header_value_mint_status', 'expired_session_value'),
                              ('header_value_mint_status', None), ('header_value_mint', None),
+                             ('bait_class', None), ('bait_class', 'docs'),
                              ('bait_id', 'other'), ('path', '/other'), ('exposure_id', None)]:
             with self.subTest(field=field, value=value):
                 rows = copy.deepcopy(self.rows)
@@ -76,6 +78,14 @@ class Audit(unittest.TestCase):
             self.assertIn('`bait_action_observed` | unverified', self.render(rows))
         self.rows[4]['request_id'] = None
         self.assertIn('? | `bait_action_observed` | unverified', self.render(self.rows))
+
+    def test_unverified_action_route_cannot_confirm_entry(self):
+        for route in ('protected_upstream', 'rewritten_upstream', 'rate_limited', None):
+            with self.subTest(route=route):
+                self.rows[3]['kind']['routing_decision'] = route
+                result = self.render(self.rows)
+                self.assertIn('Mint-confirmed sessions | 50/50 | 0/1', result)
+                self.assertIn('Confirmed entry with controlled response | 50/50 | 0/1', result)
 
     def test_benign_and_cross_session(self):
         self.assertIn('Mint-confirmed sessions | 50/50 | 0/1', self.render(self.rows[:3]))

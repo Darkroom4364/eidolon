@@ -116,7 +116,7 @@ def complete(trial, events, evidence):
                 return False
             cue = exposures[0]
             if (cue.get('surface') != SCHEMA or cue.get('bait_id') != compare.BAIT
-                    or not cue.get('exposure_id') or not audit.minted(cue)):
+                    or cue.get('bait_class') != 'open_api' or not cue.get('exposure_id') or not audit.minted(cue)):
                 return False
         elif exposures:
             return False
