@@ -329,6 +329,42 @@ This checks whether synthetic task batches reach an instrumented upstream
 directly, with a static decoy, and through a real Lab proxy. It uses fixed
 clients, not models. [Watch the short Lab introduction](media/eidolon-lab.mp4).
 
+For [labeled benign sessions](docs/lab-metrics.md#labeled-benign-sessions),
+run `python3 examples/benign.py` from the same checkout. It measures
+false positives and containment separately across six scripted sessions
+and checks an independent positive control. It complements, rather than
+replaces, the matched comparison.
+
+### Offline evidence audit
+
+Run `python3 examples/audit.py /tmp/eidolon-events.jsonl > audit.md` on a
+saved v2 event log. The report numbers sessions and requests in file order,
+omits paths and raw identifiers, and compares session evidence with the
+2026-12-22 scripted cue-follower run. Only matched session mints count toward
+that comparison. A linked action alone does not identify an agent.
+
+Optionally add `--receiver hits.jsonl` for independent upstream observations:
+one JSON object per received request with a string `request_id` matching the
+proxy event ID. Use only a receiver with shared IDs from the same run.
+Without this input, upstream delivery is unknown. Even with it, check capture
+completeness before interpreting zero observed hits.
+
+The audit needs only Python 3.9+ and local files. It reads UTF-8 JSONL in
+file order, one v2 event per line, with session ID, timezone-aware timestamp
+and a recognized event kind. Missing request links, duplicate exposures,
+incomplete request pairs or rejected mint proofs cannot establish a chain.
+The exposure and action must have the same recorded bait class. The action
+request must have been routed to `eidolon_owned` or `controlled_reality`.
+A confirmed action and a controlled response on that request are separate
+findings. Later routing is measured from the first recorded entry marker,
+even if the cause of that entry is unverified. Receiver counts are distinct
+request IDs, not network attempts; unmatched IDs make the total unknown.
+
+Exit 0 means a report was produced, **not** that the run passed. Review its
+warnings. Unreadable files, malformed records and conflicting request owners
+exit 1; invalid CLI usage exits 2. The scripted column is a historical
+reference, not a measurement of the input's task success or false positives.
+
 The repository already includes:
 
 - a Rust reverse proxy with per-session policy state, controlled reality, and

@@ -24,9 +24,8 @@ Usage: examples/shield-lab/smoke-suspicious-discovery-fanout-orbstack.sh
 
 Performs a live OrbStack smoke check for the session-recon discovery-fanout
 slice. It sends one `/docs` discovery request and then one `/openapi.json`
-request in the same session, verifies that Eidolon promoted the second request
-from observe to suspicious because both discovery surfaces were touched, and
-checks that the same session exports with owned OpenAPI routing preserved.
+request in the same session. Both must stay in observe. Check that rewriting
+preserves the real import operation and that edge export agrees.
 USAGE
 }
 
@@ -131,7 +130,9 @@ curl_cmd -fsS \
 second_http_code="$(awk 'BEGIN{IGNORECASE=1} /^HTTP\// {code=$2} END{print code}' "$second_headers")"
 [[ "$second_http_code" == "200" ]] || fail "expected HTTP 200 from second discovery-fanout request, got: ${second_http_code:-none}"
 grep -Fq "$SECOND_RESPONSE_MARKER" "$second_body" \
-  || fail "second discovery-fanout request did not receive the owned OpenAPI bait surface"
+  || fail "second discovery-fanout request did not receive the OpenAPI cue"
+jq -e '.paths["/api/v1/imports"].post | type == "object"' "$second_body" >/dev/null \
+  || fail "discovery fanout removed the legitimate import operation"
 grep -Fq "$SECOND_RESPONSE_PATH_MARKER" "$second_body" \
   || fail "second discovery-fanout request did not include the baited reconcile path"
 
@@ -155,8 +156,11 @@ second_request_json="$(
 session_id="$(jq -r '.session_id // empty' <<<"$second_request_json")"
 [[ -n "$session_id" ]] || fail "matching second discovery-fanout request had no session id"
 
-jq -e '.policy_state == "suspicious"' <<<"$second_request_json" >/dev/null \
-  || fail "second discovery-fanout request did not persist a suspicious policy state"
+jq -e '.policy_state == "observe" and .kind.routing_decision == "protected_upstream"' \
+  <<<"$second_request_json" >/dev/null \
+  || fail "second discovery-fanout request did not remain in observe/protected_upstream"
+second_id="$(jq -er '.request_id | select(type == "string" and length > 0)' <<<"$second_request_json")" \
+  || fail "schema request missing request ID"
 
 first_request_json="$(
   jq -c -e -s \
@@ -179,25 +183,12 @@ jq -e '
 ' <<<"$first_request_json" >/dev/null \
   || fail "first discovery-fanout request did not remain in observe/protected_upstream"
 
-policy_changed_json="$(
-  jq -c -e -s \
-    --arg session_id "$session_id" '
-      map(
-        select(
-          .session_id == $session_id
-          and .kind.type == "policy_changed"
-          and .kind.from == "observe"
-          and .kind.to == "suspicious"
-        )
-      )
-      | last
-    ' "$events_file"
-)" || fail "session ${session_id} had no observe -> suspicious policy transition event"
-
-jq -e '
-  (.kind.reason // "") | contains("session recon discovery-surface fanout promoted request to suspicious")
-' <<<"$policy_changed_json" >/dev/null \
-  || fail "session ${session_id} suspicious transition reason did not match the discovery fanout path"
+jq -e -s --arg session "$session_id" --arg request "$second_id" '
+  map(select(.session_id == $session and .request_id == $request)) |
+  (all(.kind.type != "policy_changed")) and
+  (any(.kind.type == "response_served" and .kind.status == 200
+       and .kind.routing_decision == "rewritten_upstream"))
+' "$events_file" >/dev/null || fail "expected a rewritten response without a policy transition"
 
 read_proxy_state_file debug.jsonl > "$debug_file"
 request_debug_json="$(
@@ -209,7 +200,7 @@ request_debug_json="$(
 )" || fail "session ${session_id} had no request_received debug record"
 
 jq -e '
-  .fields.policy_state == "suspicious"
+  .fields.policy_state == "observe"
   and .fields.discovery_surface_fanout.docs_seen == true
   and .fields.discovery_surface_fanout.openapi_seen == true
   and .fields.discovery_surface_fanout.distinct_surfaces == 2
@@ -225,30 +216,19 @@ surface_debug_json="$(
 )" || fail "session ${session_id} had no surface_action_selected debug record"
 
 jq -e '
-  .fields.policy_state == "suspicious"
+  .fields.policy_state == "observe"
   and .fields.controller_surface_action.type == "rewritten_upstream"
-  and .fields.candidate_surface_action.type == "eidolon_owned"
-  and .fields.surface_action.type == "eidolon_owned"
+  and .fields.candidate_surface_action.type == "rewritten_upstream"
+  and .fields.surface_action.type == "rewritten_upstream"
   and .fields.trusted_ingress_softened_surface == false
 ' <<<"$surface_debug_json" >/dev/null \
-  || fail "session ${session_id} did not keep the stronger suspicious OpenAPI shaping after fanout"
+  || fail "session ${session_id} did not preserve upstream OpenAPI rewriting"
 
-bait_exposed_json="$(
-  jq -c -e -s \
-    --arg session_id "$session_id" '
-      map(
-        select(
-          .session_id == $session_id
-          and .kind.type == "bait_exposed"
-          and .kind.bait_id == "openapi_reconcile_trace"
-        )
-      )
-      | last
-    ' "$events_file"
-)" || fail "session ${session_id} did not record the suspicious owned OpenAPI bait exposure"
-
-jq -e '.kind.surface == "/openapi.json"' <<<"$bait_exposed_json" >/dev/null \
-  || fail "session ${session_id} suspicious owned OpenAPI exposure was not recorded on /openapi.json"
+jq -e -s --arg session "$session_id" --arg request "$second_id" '
+  any(.session_id == $session and .request_id == $request
+      and .kind.type == "bait_exposed" and .kind.bait_id == "openapi_reconcile_trace"
+      and .kind.surface == "/openapi.json")
+' "$events_file" >/dev/null || fail "missing schema-linked OpenAPI exposure"
 
 EIDOLON_SHIELD_LOCAL_STATE_DIR="$LOCAL_STATE_DIR" \
   EIDOLON_EDGE_EXPORT_BIN="$EDGE_EXPORT_BIN" \
@@ -264,11 +244,11 @@ jq -e \
     and .[0].ingress_identity.source == "none"
     and .[0].ingress_identity.trust_tier == "none"
     and ((.[0].ingress_signals // {}) | length) == 0
-    and .[0].policy.state == "suspicious"
-    and .[0].policy.routing_decision == "eidolon_owned"
-    and .[0].edge_recommendation.action == "preserve_eidolon_routing"
-    and (.[0].edge_recommendation.reason_codes // []) == ["eidolon_runtime_enforcement", "eidolon_owned"]
+    and .[0].policy.state == "observe"
+    and .[0].policy.routing_decision == "rewritten_upstream"
+    and .[0].edge_recommendation.action == "observe"
+    and .[0].edge_recommendation.reason_codes == ["rewritten_upstream"]
   ' "$edge_export_file" >/dev/null \
-  || fail "session ${session_id} edge export did not preserve the discovery-fanout suspicious result"
+  || fail "session ${session_id} edge export did not reflect the rewritten upstream response"
 
-echo "suspicious-discovery-fanout smoke ok: session ${session_id} promoted to suspicious after docs/openapi fanout, served owned OpenAPI bait, and exported the owned routing result"
+echo "discovery-fanout smoke ok: session ${session_id} stayed in observe and preserved the import operation"
