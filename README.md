@@ -119,7 +119,25 @@ Lab comes first. Shield comes after the mechanism is proven.
 
 ## Quick Start
 
-Choose one path for the disposable, synthetic Lab. None of these setups is
+**First visit?** [Watch the 25-second introduction](media/eidolon-lab.mp4),
+then [follow a browser and a scripted cue follower](docs/lab-runbook.md#first-run-read-the-evidence).
+On Linux x86_64 or Apple Silicon macOS with Git, Python 3.9+ and Rust/Cargo
+1.95+, start in an empty directory:
+
+```sh
+git clone --depth 1 https://github.com/Darkroom4364/eidolon.git
+cd eidolon
+python3 examples/lab.py --check
+python3 examples/reproduce.py > ../lab-results.json
+python3 examples/audit.py examples/fixtures/audit-v2.jsonl
+```
+
+Run each command only if the previous one succeeded. The JSON contains
+live loopback measurements; the Markdown explains a separate synthetic
+trace. [Read the results and clean up](docs/lab-runbook.md#read-the-results).
+These commands require **source from main**, not the v0.3.0 downloads.
+
+For an interactive Lab, choose a path below. None of these setups is
 a production security boundary. Use the [GitHub Releases](https://github.com/Darkroom4364/eidolon/releases)
 assets for a fixed version rather than the rolling `lab` images or CI builds.
 

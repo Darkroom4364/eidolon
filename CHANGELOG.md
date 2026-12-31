@@ -2,6 +2,21 @@
 
 All notable changes to Eidolon are documented here.
 
+## [Unreleased]
+
+### Added
+
+- [First-run walkthrough](docs/lab-runbook.md#first-run-read-the-evidence)
+  for the source checkout. Run `python3 examples/reproduce.py` to compare
+  two fresh Lab passes and `python3 examples/audit.py examples/fixtures/audit-v2.jsonl`
+  to inspect a separate synthetic timeline. These tools are not included
+  in the v0.3.0 downloads.
+
+### Fixed
+
+- Visiting both docs and OpenAPI no longer hides the legitimate import
+  operation solely because both pages were read.
+
 ## [0.3.0] - Research alpha
 
 ### Added

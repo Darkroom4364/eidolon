@@ -1,5 +1,98 @@
 # Eidolon Lab Runbook v0
 
+## First run: read the evidence
+
+[Watch the introduction](../media/eidolon-lab.mp4) or start here. The question
+is whether a browser can still use the documented API while the Lab redirects
+a scripted client that acts on a synthetic example.
+
+Use Linux x86_64 or Apple Silicon macOS, Git, Python 3.9+ and Rust/Cargo
+1.95+ with a linker. The first build needs access to Cargo dependencies.
+The experiments use disposable IPv4 loopback services, not external targets.
+No Docker, model, credentials or Python packages are needed. The v0.3.0
+native bundle and Compose deployment can serve the demo, but do not include
+this source walkthrough.
+
+In a new empty directory, run these commands in order. Stop on any error.
+The health check starts and stops its own services. The reproduction command
+starts fresh ones and writes its result **outside** the clean checkout.
+
+```sh
+git clone --depth 1 https://github.com/Darkroom4364/eidolon.git
+cd eidolon
+python3 examples/lab.py --check
+python3 examples/reproduce.py > ../lab-results.json
+python3 examples/audit.py examples/fixtures/audit-v2.jsonl
+```
+
+## Read the results
+
+From the checkout, extract the measured counts without displaying request
+data. The two passes must agree; the counts are **per pass**, not summed.
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+report = json.loads(Path('../lab-results.json').read_text())
+results = report['results']
+browser = results['benign']['profiles']['browser-like']
+follower = results['comparison']['clients']['cue_follower']['eidolon']
+print('Browser: passed, confirmed, contained:',
+      browser['tasks_passed'], browser['confirmed_chains'], browser['contained'])
+print('Follower: confirmed, contained, later submissions received:',
+      follower['confirmed_actions'], follower['contained'],
+      follower['post_containment_upstream_requests'])
+print(report['interpretation'])
+PY
+```
+
+Expected first two lines:
+
+```text
+Browser: passed, confirmed, contained: 2 0 0
+Follower: confirmed, contained, later submissions received: 50 50 0
+```
+
+- **Benign browser:** one case visits home, docs, schema and docs again.
+  The schema must still describe the real import operation. HTTP 200 alone
+  does not pass. Reading the synthetic example is exposure, not confirmation.
+- **Scripted follower:** the client always tries the advertised cue. The
+  proxy links that request to an earlier exposure in the same session and
+  checks the minted value. Controlled entry additionally needs a controlled
+  response. The independent loopback receiver observed no later batch
+  submissions after those entries. A session groups requests; it does not
+  identify a person, a model or an autonomous agent.
+
+The Markdown from `audit.py` is **not a capture of those 50 trials**. Read
+the **Capture** column, not the historical reference. In this fixed example
+R1 exposes the cue, R2 shows `mint confirmed`, entry and a controlled response,
+and R3 stays controlled. The proxy reports zero later upstream routes. The
+receiver count is **unknown** because the fixture has no receiver log.
+A routing decision alone cannot prove what another service received.
+
+The fixture's 4 ms interval is scripted. Live timings, temporary ports and
+IDs vary. For the measured revision, workload identities and independent
+`--verify` procedure, see [Reproducing a Lab result](lab-metrics.md#reproducing-a-lab-result).
+These controls do not measure how often real agents would follow a cue.
+
+### Troubleshooting and cleanup
+
+- **Port busy:** these commands choose free ports. If another process takes
+  one during startup, rerun the failed command. For a separate Compose demo
+  on a busy 9102, see the [port override](../README.md#quick-start).
+- **Missing logs:** temporary event files disappear when the runners stop.
+  Use the checked-in fixture for this walkthrough. For your own capture use
+  [manual startup with persistent logs](../README.md#manual-startup-with-persistent-logs).
+  If the JSON file is empty, check stderr: shell redirection creates the file
+  even when qualification fails. Keep generated files outside the checkout.
+- **Cleanup:** the runners stop their services automatically. To discard
+  this run's output, run `rm ../lab-results.json` from inside the clone.
+  Keep the checkout for another run or remove the disposable directory you
+  created. No Compose stack or cluster was started.
+
+## Earlier milestone exercises
+
 This runbook separates M0.5 local Lab harness proof, M1 proxy validation, M1.5 correlated bait primitive validation, and M2.5 micro controlled-reality validation.
 
 It does not prove the full Eidolon Blackwall loop yet. M0.5 proves only the owned local evaluation harness. M1 adds a reachable proxy path with honest forwarding, session correlation, JSONL request auditing, and operator-controlled intervention toggling. M1.5 validates the first same-session bait exposure to bait action observation loop. M2.5 validates only one Lab controlled-reality branch when that code path is supported. Public-v1, production readiness, and broad deployment claims are out of scope.
