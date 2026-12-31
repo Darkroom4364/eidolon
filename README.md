@@ -335,6 +335,21 @@ false positives and containment separately across six scripted sessions
 and checks an independent positive control. It complements, rather than
 replaces, the matched comparison.
 
+### Reproduce a Lab result
+
+From a clean Git checkout with Python 3.9+ and Rust 1.95+, run:
+
+```sh
+python3 examples/reproduce.py > ../lab-results.json
+```
+
+This builds once, runs the comparison, benign sessions and synthetic audit
+twice with fresh Lab state, and only prints a JSON result if qualification
+and deterministic comparisons pass. To check a published result, check out
+its `source_revision` and run `python3 examples/reproduce.py --verify ../lab-results.json`.
+See [Lab result verification](docs/lab-metrics.md#reproducing-a-lab-result)
+for inputs, expected findings and limits.
+
 ### Offline evidence audit
 
 Run `python3 examples/audit.py /tmp/eidolon-events.jsonl > audit.md` on a
